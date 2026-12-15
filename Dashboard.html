@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dairy Line Inspection Dashboard</title>
+<style>
+  :root {
+    --bg: #faf5f7;
+    --surface: #ffffff;
+    --burgundy: #6b1d36;
+    --burgundy-dark: #4e1226;
+    --burgundy-soft: #f5e6ec;
+    --rose: #9e2a4f;
+    --rose-light: #d96b8e;
+    --blue-cheese: #2563eb;
+    --red-yogurt: #dc2626;
+    --text: #241319;
+    --muted: #6e525c;
+    --border: #e6d3da;
+    --ok: #15803d;
+    --bad: #b91c1c;
+    --warn-bg: #fff1f2;
+    --warn-border: #e11d48;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    direction: ltr;
+  }
+
+  .sidebar {
+    width: 68px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 0;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+
+  .nav-dot {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--burgundy-soft);
+    color: var(--burgundy);
+    display: grid;
+    place-items: center;
+  }
+
+  .sidebar-bottom {
+    margin-top: auto;
+  }
+
+  .reset-icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--burgundy);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  .main {
+    flex: 1;
+    padding: 26px 32px 24px;
+    max-width: 1360px;
+    margin: 0 auto;
+    width: 100%;
+    border: none;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--burgundy), var(--rose));
+    color: #fff;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+  }
+
+  .brand-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--burgundy-dark);
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-primary {
+    background: var(--burgundy);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--burgundy-dark);
+  }
+
+  .btn-soft {
+    background: var(--burgundy-soft);
+    color: var(--burgundy-dark);
+  }
+
+  .btn-warn {
+    background: #ffe4e6;
+    color: #9f1239;
+  }
+
+  .demo-only.hidden,
+  .live-only.hidden {
+    display: none;
+  }
+
+  .alert-banner {
+    display: none;
+    background: var(--warn-bg);
+    border: 1.5px solid var(--warn-border);
+    color: #881337;
+    border-radius: 14px;
+    padding: 14px 20px;
+    margin-bottom: 22px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .alert-banner.show {
+    display: flex;
+  }
+
+  .top-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+
+  .burgundy-card {
+    background: linear-gradient(135deg, var(--burgundy) 0%, var(--rose) 100%);
+    color: #fff;
+    border-radius: 18px;
+    padding: 20px 24px;
+    box-shadow: 0 12px 24px -12px rgba(107, 29, 54, 0.45);
+  }
+
+  .card-label {
+    font-size: 13px;
+    opacity: 0.9;
+  }
+
+  .card-val {
+    font-size: 30px;
+    font-weight: 800;
+    margin-top: 8px;
+  }
+
+  .card-note {
+    font-size: 12px;
+    opacity: 0.84;
+    margin-top: 6px;
+  }
+
+  .mid-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--burgundy-dark);
+  }
+
+  .row-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--bg);
+    font-size: 13px;
+  }
+
+  .row-key {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .row-val {
+    font-weight: 700;
+    color: var(--text);
+    text-align: right;
+  }
+
+  .stats-split {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 6px 0;
+    flex-wrap: wrap;
+  }
+
+  .donut {
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    background: conic-gradient(
+      #15803d 0% 100%,
+      #dc2626 100% 100%
+    );
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .donut::after {
+    content: "";
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: var(--surface);
+  }
+
+  .legend {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .product-dist {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .compare-boxes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .compare-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .compare-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .compare-num {
+    font-size: 28px;
+    font-weight: 800;
+    margin: 6px 0 4px;
+  }
+
+  .compare-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .ratio-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--burgundy-soft);
+    overflow: hidden;
+    display: flex;
+    margin-top: 2px;
+  }
+
+  .ratio-cheese {
+    background: var(--blue-cheese);
+    width: 50%;
+    transition: width 0.3s ease;
+  }
+
+  .ratio-yogurt {
+    background: var(--red-yogurt);
+    width: 50%;
+    transition: width 0.3s ease;
+  }
+
+  .cheese-c {
+    color: var(--blue-cheese);
+  }
+
+  .yogurt-c {
+    color: var(--red-yogurt);
+  }
+
+  .ok {
+    color: var(--ok);
+  }
+
+  .bad {
+    color: var(--bad);
+  }
+
+  @media (max-width: 1050px) {
+    .top-cards, .mid-grid, .stats-split {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .main {
+      padding: 18px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="nav-dot" title="Dairy Inspection">
+    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+      <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+    </svg>
+  </div>
+  <div class="sidebar-bottom">
+    <button class="reset-icon-btn" onclick="resetLineWarning()" title="Reset Line Warning">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+        <path d="M3 3v5h5"/>
+      </svg>
+    </button>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="brand">
+      <div class="avatar">DL</div>
+      <div>
+        <div class="brand-title">Dairy Line Quality &amp; Sorting</div>
+        <div class="brand-sub" id="connStatus">Demo Mode (Ready for STM32 Bluetooth)</div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn btn-soft demo-only" id="simBtn" onclick="toggleSim()">Pause Demo</button>
+      <button class="btn btn-warn demo-only" id="badBtn" onclick="injectBadProduct()">Simulate Bad Item</button>
+      <select id="baudSelect" class="btn btn-soft" style="border: 1px solid var(--border);">
+        <option value="9600" selected>9600 bps (Bluetooth)</option>
+        <option value="115200">115200 bps</option>
+      </select>
+      <button class="btn btn-primary" id="connectBtn" onclick="toggleBluetooth()">Connect Bluetooth</button>
+      <button class="btn btn-soft live-only hidden" id="resumeCmdBtn" onclick="sendBtCmd('r')">Resume (r)</button>
+      <button class="btn btn-soft live-only hidden" id="statusCmdBtn" onclick="sendBtCmd('s')">Status (s)</button>
+    </div>
+  </header>
+
+  <div class="alert-banner" id="warningBanner">
+    <span>Warning: 3 consecutive defective items detected — Inspect previous filling line and check calibration.</span>
+    <button class="btn btn-primary" onclick="resetLineWarning()">Reset Warning</button>
+  </div>
+
+  <section class="top-cards">
+    <div class="burgundy-card">
+      <div class="card-label">AI Model Accuracy (Fixed)</div>
+      <div class="card-val" id="aiAccuracyVal">94.0%</div>
+      <div class="card-note">Measured once (Requirement ≥ 80%)</div>
+    </div>
+
+    <div class="burgundy-card">
+      <div class="card-label">Cycle Response Time (Fixed)</div>
+      <div class="card-val" id="cycleTimeVal">1.45 s</div>
+      <div class="card-note">First motor start to first decision</div>
+    </div>
+
+    <div class="burgundy-card">
+      <div class="card-label">Current Decision</div>
+      <div class="card-val" id="decisionVal">ACCEPTED</div>
+      <div class="card-note" id="decisionMeta">Cheese · Confidence 96.2%</div>
+    </div>
+  </section>
+
+  <section class="mid-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Sensors &amp; Decision</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">Color Sensor + AI</span>
+        <span class="row-val" id="colorSensorVal">Cheese</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">Allowed Weight</span>
+        <span class="row-val" id="targetRangeVal">76.00 – 84.00 g</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">IR Sensor</span>
+        <span class="row-val" id="irSensorVal">Detected · Belt Paused</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">Load Cell + HX711</span>
+        <span class="row-val" id="loadCellVal">80.40 g (In Range)</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Actuator &amp; Decision Integration</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">Actuator Command</span>
+        <span class="row-val" id="actCmdVal">PASS</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">Actuator Actual</span>
+        <span class="row-val" id="actActualVal">PASS</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">Integration Status</span>
+        <span class="row-val ok" id="syncStatusVal">SYNCED</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Buzzer &amp; Consecutive Defect Alert</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">Consecutive Defective</span>
+        <span class="row-val" id="errCounterVal">0 / 3</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">Buzzer Status</span>
+        <span class="row-val ok" id="buzzerVal">OFF</span>
+      </div>
+      <div class="row-item">
+        <span class="row-key">Filling Line Warning</span>
+        <span class="row-val" id="lineWarnVal">Normal</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Accepted vs. Rejected &amp; Product Distribution</span>
+      </div>
+      <div class="stats-split">
+        <div class="donut-wrap">
+          <div class="donut" id="donutChart"></div>
+          <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:#15803d"></span><span id="legAccepted">100% Accepted (0)</span></div>
+            <div class="legend-item"><span class="dot" style="background:#dc2626"></span><span id="legRejected">0% Rejected (0)</span></div>
+          </div>
+        </div>
+
+        <div class="product-dist">
+          <div class="compare-boxes">
+            <div class="compare-card">
+              <div class="compare-name cheese-c">Cheese (Blue)</div>
+              <div class="compare-num cheese-c" id="cheeseCountVal">0</div>
+              <div class="compare-sub" id="cheesePctVal">50% of total</div>
+            </div>
+            <div class="compare-card">
+              <div class="compare-name yogurt-c">Yogurt (Red)</div>
+              <div class="compare-num yogurt-c" id="yogurtCountVal">0</div>
+              <div class="compare-sub" id="yogurtPctVal">50% of total</div>
+            </div>
+          </div>
+          <div class="ratio-bar">
+            <div class="ratio-cheese" id="cheeseBar"></div>
+            <div class="ratio-yogurt" id="yogurtBar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const FIXED_AI_ACCURACY = 94.0;
+  const FIXED_CYCLE_TIME_S = 1.45;
+
+  let consecutiveErrors = 0;
+  let totalCount = 0;
+  let acceptedCount = 0;
+  let rejectedCount = 0;
+  let cheeseCount = 0;
+  let yogurtCount = 0;
+  let demoTimer = null;
+  let serialPort = null;
+  let serialReader = null;
+  let serialWriter = null;
+  let keepReading = false;
+  let serialBuffer = "";
+
+  function updateDonutAndCounts() {
+    const n = Math.max(1, totalCount);
+    const pAcc = Math.round((acceptedCount / n) * 100);
+    const pRej = 100 - pAcc;
+
+    document.getElementById("donutChart").style.background = `conic-gradient(
+      #15803d 0% ${pAcc}%,
+      #dc2626 ${pAcc}% 100%
+    )`;
+
+    document.getElementById("legAccepted").textContent = `${pAcc}% Accepted (${acceptedCount})`;
+    document.getElementById("legRejected").textContent = `${pRej}% Rejected (${rejectedCount})`;
+
+    const cPct = Math.round((cheeseCount / n) * 100);
+    const yPct = 100 - cPct;
+    document.getElementById("cheeseCountVal").textContent = cheeseCount;
+    document.getElementById("yogurtCountVal").textContent = yogurtCount;
+    document.getElementById("cheesePctVal").textContent = `${cPct}% of total`;
+    document.getElementById("yogurtPctVal").textContent = `${yPct}% of total`;
+    document.getElementById("cheeseBar").style.width = `${cPct}%`;
+    document.getElementById("yogurtBar").style.width = `${yPct}%`;
+  }
+
+  function applyPacket(p) {
+    const accepted = p.decision === "ACCEPTED";
+    const synced = Boolean(p.actuator_synced);
+    const inRange = Boolean(p.in_range);
+    const isCheese = p.product === "Cheese";
+    const w = Number(p.weight_g);
+
+    totalCount++;
+    if (isCheese) cheeseCount++;
+    else yogurtCount++;
+
+    if (accepted) acceptedCount++;
+    else rejectedCount++;
+    updateDonutAndCounts();
+
+    consecutiveErrors = typeof p.consecutive_errors === "number" ? p.consecutive_errors : consecutiveErrors;
+    const warningActive = Boolean(p.line_warning) || consecutiveErrors >= 3;
+
+    document.getElementById("aiAccuracyVal").textContent = `${Number(p.ai_accuracy ?? FIXED_AI_ACCURACY).toFixed(1)}%`;
+    const ctMs = Number(p.cycle_time_ms ?? FIXED_CYCLE_TIME_S * 1000);
+    document.getElementById("cycleTimeVal").textContent = `${(ctMs / 1000).toFixed(2)} s`;
+
+    document.getElementById("decisionVal").textContent = p.decision;
+    document.getElementById("decisionMeta").textContent = `${p.product} · Confidence ${Number(p.confidence).toFixed(1)}%`;
+
+    const rangeText = isCheese ? "76.00 – 84.00 g" : "71.25 – 78.75 g";
+    const colorEl = document.getElementById("colorSensorVal");
+    colorEl.textContent = isCheese ? "Cheese (Blue)" : "Yogurt (Red)";
+    colorEl.className = `row-val ${isCheese ? "cheese-c" : "yogurt-c"}`;
+
+    document.getElementById("targetRangeVal").textContent = rangeText;
+    document.getElementById("irSensorVal").textContent = p.ir_detected ? "Detected · Belt Paused" : "Clear · Belt Running";
+
+    const loadEl = document.getElementById("loadCellVal");
+    loadEl.textContent = `${w.toFixed(2)} g (${inRange ? "In Range" : "Out of Range"})`;
+    loadEl.className = `row-val ${inRange ? "ok" : "bad"}`;
+
+    document.getElementById("actCmdVal").textContent = p.actuator_cmd;
+    document.getElementById("actActualVal").textContent = p.actuator_actual;
+
+    const syncEl = document.getElementById("syncStatusVal");
+    syncEl.textContent = synced ? "SYNCED" : "MISMATCH";
+    syncEl.className = `row-val ${synced ? "ok" : "bad"}`;
+
+    const errEl = document.getElementById("errCounterVal");
+    errEl.textContent = `${consecutiveErrors} / 3`;
+    errEl.className = `row-val ${warningActive ? "bad" : ""}`;
+
+    const buzEl = document.getElementById("buzzerVal");
+    buzEl.textContent = warningActive ? "ON (Alarm)" : "OFF";
+    buzEl.className = `row-val ${warningActive ? "bad" : "ok"}`;
+
+    const warnStateEl = document.getElementById("lineWarnVal");
+    warnStateEl.textContent = warningActive ? "Inspect Filling Line" : "Normal";
+    warnStateEl.className = `row-val ${warningActive ? "bad" : ""}`;
+
+    if (warningActive) {
+      document.getElementById("warningBanner").classList.add("show");
+    }
+  }
+
+  function simulateCycle(forceBad = false) {
+    const isCheese = Math.random() > 0.5;
+    const product = isCheese ? "Cheese" : "Yogurt";
+    const confidence = Number((91 + Math.random() * 8.5).toFixed(1));
+    let weight = isCheese ? 76 + Math.random() * 8 : 71.25 + Math.random() * 7.5;
+
+    if (forceBad) {
+      weight = isCheese ? 70.5 : 84.2;
+    }
+
+    const inRange = isCheese ? (weight >= 76 && weight <= 84) : (weight >= 71.25 && weight <= 78.75);
+    const accepted = inRange;
+    const cmd = accepted ? "PASS" : "EJECT";
+    const synced = forceBad && consecutiveErrors === 1 ? false : true;
+    const actual = synced ? cmd : (cmd === "PASS" ? "EJECT" : "PASS");
+
+    if (!accepted || !synced) {
+      consecutiveErrors++;
+    } else {
+      consecutiveErrors = 0;
+    }
+
+    applyPacket({
+      ai_accuracy: FIXED_AI_ACCURACY,
+      cycle_time_ms: FIXED_CYCLE_TIME_S * 1000,
+      product,
+      color: isCheese ? "BLUE" : "RED",
+      confidence,
+      ir_detected: true,
+      weight_g: weight,
+      in_range: inRange,
+      decision: accepted ? "ACCEPTED" : "REJECTED",
+      actuator_cmd: cmd,
+      actuator_actual: actual,
+      actuator_synced: synced,
+      servo_on: actual === "EJECT",
+      motor_on: false,
+      consecutive_errors: consecutiveErrors,
+      line_warning: consecutiveErrors >= 3
+    });
+  }
+
+  function injectBadProduct() {
+    simulateCycle(true);
+  }
+
+  function resetLineWarning() {
+    consecutiveErrors = 0;
+    document.getElementById("warningBanner").classList.remove("show");
+    document.getElementById("errCounterVal").textContent = "0 / 3";
+    document.getElementById("errCounterVal").className = "row-val";
+    document.getElementById("buzzerVal").textContent = "OFF";
+    document.getElementById("buzzerVal").className = "row-val ok";
+    document.getElementById("lineWarnVal").textContent = "Normal";
+    document.getElementById("lineWarnVal").className = "row-val";
+  }
+
+  function startDemo() {
+    if (demoTimer) return;
+    demoTimer = setInterval(() => simulateCycle(false), 2400);
+    document.getElementById("simBtn").textContent = "Pause Demo";
+  }
+
+  function stopDemo() {
+    clearInterval(demoTimer);
+    demoTimer = null;
+    document.getElementById("simBtn").textContent = "Resume Demo";
+  }
+
+  function toggleSim() {
+    if (demoTimer) stopDemo();
+    else startDemo();
+  }
+
+  function setLiveModeUI(isLive) {
+    document.querySelectorAll(".demo-only").forEach(el => el.classList.toggle("hidden", isLive));
+    document.querySelectorAll(".live-only").forEach(el => el.classList.toggle("hidden", !isLive));
+  }
+
+  function resetStatsForLive() {
+    consecutiveErrors = 0;
+    totalCount = 0;
+    acceptedCount = 0;
+    rejectedCount = 0;
+    cheeseCount = 0;
+    yogurtCount = 0;
+    updateDonutAndCounts();
+    resetLineWarning();
+  }
+
+  async function sendBtCmd(ch) {
+    if (!serialWriter) return;
+    try {
+      const data = new TextEncoder().encode(ch + "\n");
+      await serialWriter.write(data);
+    } catch (e) {}
+  }
+
+  async function disconnectBluetooth() {
+    keepReading = false;
+    try {
+      if (serialReader) {
+        await serialReader.cancel();
+        serialReader.releaseLock();
+      }
+    } catch (_) {}
+    try {
+      if (serialWriter) {
+        serialWriter.releaseLock();
+      }
+    } catch (_) {}
+    try {
+      if (serialPort) {
+        await serialPort.close();
+      }
+    } catch (_) {}
+    serialPort = null;
+    serialReader = null;
+    serialWriter = null;
+    const btn = document.getElementById("connectBtn");
+    btn.textContent = "Connect Bluetooth";
+    document.getElementById("connStatus").textContent = "Bluetooth Disconnected";
+    setLiveModeUI(false);
+  }
+
+  async function toggleBluetooth() {
+    if (serialPort) {
+      await disconnectBluetooth();
+      return;
+    }
+    if (!("serial" in navigator)) {
+      alert("Please open this dashboard in Google Chrome or Microsoft Edge on desktop.");
+      return;
+    }
+    try {
+      const baudRate = parseInt(document.getElementById("baudSelect").value, 10);
+      serialPort = await navigator.serial.requestPort();
+      await serialPort.open({ baudRate });
+      stopDemo();
+      resetStatsForLive();
+      setLiveModeUI(true);
+
+      serialWriter = serialPort.writable.getWriter();
+      keepReading = true;
+      document.getElementById("connectBtn").textContent = "Disconnect";
+      document.getElementById("connStatus").textContent = `Connected via Bluetooth (${baudRate} baud)`;
+
+      const decoder = new TextDecoder();
+      serialReader = serialPort.readable.getReader();
+
+      while (keepReading) {
+        const { value, done } = await serialReader.read();
+        if (done) break;
+        serialBuffer += decoder.decode(value, { stream: true });
+        const parts = serialBuffer.split(/\r?\n/);
+        serialBuffer = parts.pop();
+        for (const line of parts) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+            try {
+              applyPacket(JSON.parse(trimmed));
+            } catch (_) {}
+          }
+        }
+      }
+    } catch (err) {
+      if (err && err.name !== "NotFoundError") {
+        alert("Bluetooth connection failed: " + err.message);
+      }
+      await disconnectBluetooth();
+    }
+  }
+
+  simulateCycle(false);
+  startDemo();
+</script>
+</body>
+</html>
